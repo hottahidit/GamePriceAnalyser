@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Price Analyser</title>
+    <style>
+        * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(140deg, #5f6fe8, #6d4ca1);
+            min-height: 100vh;
+            padding: 24px;
+            color: #1f2328;
+        }
+
+        .container {
+            max-width: 920px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: #ffffff;
+            margin-bottom: 32px;
+        }
+
+        h1 {
+            font-size: 2.6rem;
+            margin-bottom: 6px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .tagline {
+            font-size: 1rem;
+            opacity: 0.9;
+        }
+
+        .search-section,
+        .results,
+        .wishlist-section {
+            background: #ffffff;
+            border-radius: 10px;
+            padding: 24px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            margin-bottom: 22px;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 8px;
+        }
+
+        #gameInput {
+            flex: 1;
+            padding: 12px 14px;
+            border: 1.5px solid #d0d7de;
+            border-radius: 6px;
+            font-size: 15px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        #gameInput:focus {
+            outline: none;
+            border-color: #5f6fe8;
+            box-shadow: 0 0 0 3px rgba(95, 111, 232, 0.15);
+        }
+
+        button {
+            padding: 12px 18px;
+            background: #5f6fe8;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.05s;
+        }
+
+        button:hover {
+            background: #4f5fd6;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        button:disabled {
+            background: #c7c7c7;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 14px;
+            color: #6e7781;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .game-title {
+            font-size: 1.6rem;
+            margin-bottom: 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .add-to-wishlist {
+            background: #2ea44f;
+            font-size: 14px;
+            padding: 8px 14px;
+        }
+
+        .add-to-wishlist:hover {
+            background: #278c43;
+        }
+
+        .stores {
+            display: grid;
+            gap: 14px;
+        }
+
+        .store-card {
+            background: #f6f8fa;
+            border-radius: 8px;
+            padding: 16px 18px;
+            border: 1px solid #e6ebf1;
+            transition: border-color 0.2s, transform 0.1s;
+        }
+
+        .store-card:hover {
+            transform: translateY(-2px);
+            border-color: #d0d7de;
+        }
+
+        .store-name {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .price-info {
+            font-size: 1.3rem;
+            color: #5f6fe8;
+            font-weight: 700;
+        }
+
+        .wishlist-title {
+            font-size: 1.6rem;
+            margin-bottom: 16px;
+        }
+
+        .wishlist-empty {
+            text-align: center;
+            color: #6e7781;
+            padding: 30px 10px;
+            font-size: 0.95rem;
+        }
+
+        .wishlist-item {
+            background: #f6f8fa;
+            border: 1px solid #e6ebf1;
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .wishlist-game-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .wishlist-prices {
+            font-size: 0.85rem;
+            color: #6e7781;
+            margin-top: 3px;
+        }
+
+        .remove-btn {
+            background: #d73a49;
+            font-size: 13px;
+            padding: 6px 12px;
+        }
+
+        .remove-btn:hover {
+            background: #b92534;
+        }
+
+        .notification {
+            position: fixed;
+            top: 18px;
+            right: 18px;
+            background: #2ea44f;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 6px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            display: none;
+            font-size: 14px;
+        }
+
+        .notification.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><u>Price Analyzer</u></h1>
+            <p class="tagline">Compare game prices across Steam & the Playstation Store</p>
+        </header>
+
+        <div class="search-section">
+            <div class="search-box">
+                <input 
+                    type="text" id="gameInput" autocomplete="off"
+                    placeholder="Enter game title (e.g., Street Fighter 6)"
+                >
+                <button id="searchBtn">Search</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">Searching for prices…</div>
+
+        <div class="results" id="results">
+            <div class="game-title">
+                <span id="resultsTitle"></span>
+                <button class="add-to-wishlist" id="addToWishlistBtn">+ Add to Wishlist</button>
+            </div>
+            <div class="stores" id="storesList"></div>
+        </div>
+
+        <div class="wishlist-section">
+            <h2 class="wishlist-title">My Wishlist</h2>
+            <div id="wishlistContent">
+                <div class="wishlist-empty">THe wishlist is empty. Add some games!</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        let currentGameTitle = '';
+        document.getElementById('searchBtn').addEventListener('click', searchGame);
+        document.getElementById('gameInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchGame();
+        });
+
+        async function searchGame() {
+            const gameTitle = document.getElementById('gameInput').value.trim();
+            if (!gameTitle) {
+                showNotification('Please enter a game title', 'error');
+                return;
+            }
+
+            currentGameTitle = gameTitle;
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('results').classList.remove('active');
+
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ game_title: gameTitle })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    displayResults(data);
+                } else {
+                    showNotification(data.error || 'Error searching for game', 'error');
+                }
+            } catch (error) {
+                showNotification('Check if the website is running.', 'error');
+            } finally {
+                document.getElementById('loading').classList.remove('active');
+            }
+        }
+
+        function displayResults(data) {
+            document.getElementById('resultsTitle').textContent = data.game_title;
+            const storesList = document.getElementById('storesList');
+            storesList.innerHTML = '';
+
+            for (const [storeName, storeData] of Object.entries(data.prices)) {
+                const storeCard = document.createElement('div');
+                storeCard.className = 'store-card';
+                storeCard.innerHTML = `
+                    <div class="store-name">${storeName}</div>
+                    <div class="price-info">${storeData.display}</div>
+                    ${storeData.url ? `<a href="${storeData.url}" target="_blank" class="store-link">View on ${storeName.split(' ')[0]} →</a>` : ''}
+                `;
+                storesList.appendChild(storeCard);
+            }
+
+            document.getElementById('results').classList.add('active');
+        }
+
+        document.getElementById('addToWishlistBtn').addEventListener('click', async () => {
+            if (!currentGameTitle) return;
+            try {
+                const response = await fetch('/wishlist/add', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ game_title: currentGameTitle })
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    showNotification(data.message, 'success');
+                    loadWishlist();
+                } else {
+                    showNotification(data.error || 'Error adding the game to the wishlist', 'error');
+                }
+            } catch (error) {
+                showNotification('Check if the app is running.', 'error');
+            }
+        });
+
+        async function loadWishlist() {
+            try {
+                const response = await fetch('/wishlist');
+                const wishlist = await response.json();
+                const wishlistContent = document.getElementById('wishlistContent');
+
+                if (wishlist.length === 0) {
+                    wishlistContent.innerHTML = '<div class="wishlist-empty">Your wishlist is empty. Search for games and add them!</div>';
+                    return;
+                }
+
+                wishlistContent.innerHTML = '';
+                for (const item of wishlist) {
+                    const wishlistItem = document.createElement('div');
+                    wishlistItem.className = 'wishlist-item';
+
+                    const prices = [];
+                    for (const [store, data] of Object.entries(item.last_prices)) {
+                        if (data.status === 'On Sale') {
+                            prices.push(`<strong>${store}: 🔥 ${data.status}</strong>`);
+                        }
+                    }
+
+                    wishlistItem.innerHTML = `
+                        <div>
+                            <div class="wishlist-game-title">${item.title}</div>
+                            <div class="wishlist-prices">
+                                Added: ${new Date(item.added).toLocaleDateString()}
+                                ${prices.length > 0 ? ` | ${prices.join(', ')}` : ''}
+                            </div>
+                        </div>
+                        <button class="remove-btn" onclick="removeFromWishlist('${item.title}')">Remove</button>
+                    `;
+
+                    wishlistContent.appendChild(wishlistItem);
+                }
+            } catch (error) {
+                console.error('Error loading wishlist: ', error);
+            }
+        }
+
+        async function removeFromWishlist(gameTitle) {
+            try {
+                const response = await fetch('/wishlist/remove', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ game_title: gameTitle })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showNotification(data.message, 'success');
+                    loadWishlist();
+                } else {
+                    showNotification('Error removing game from the wishlist', 'error');
+                }
+            } catch (error) {
+                showNotification('Check if the website is running.', 'error');
+            }
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.style.background = type === 'error' ? '#dc3545' : '#28a745';
+            notification.classList.add('active');
+
+            setTimeout(() => {
+                notification.classList.remove('active');
+            }, 3000);
+        }
+
+        loadWishlist();
+        setInterval(loadWishlist, 300000); // Reload wishlist every 5 seconds
+    </script>
+</body>
+</html>
+
